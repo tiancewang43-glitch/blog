@@ -5,7 +5,8 @@ const STORAGE_KEY = 'blog_articles'
 function load() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []
-  } catch {
+  } catch (e) {
+    console.error('加载文章失败:', e)
     return []
   }
 }
@@ -15,7 +16,12 @@ const state = reactive({
 })
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.list))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.list))
+  } catch (e) {
+    console.error('保存文章失败:', e)
+    alert('保存失败，可能是存储空间不足，请清理一些文章后重试')
+  }
 }
 
 export function useArticles() {
@@ -25,7 +31,7 @@ export function useArticles() {
 
   function add({ title, content, category }) {
     state.list.unshift({
-      id: Date.now(),
+      id: Date.now() + Math.random(),
       title,
       content,
       category: category || '未分类',
@@ -37,8 +43,11 @@ export function useArticles() {
   }
 
   function remove(id) {
-    state.list = state.list.filter(a => a.id !== id)
-    save()
+    const idx = state.list.findIndex(a => a.id === id)
+    if (idx !== -1) {
+      state.list.splice(idx, 1)
+      save()
+    }
   }
 
   function getById(id) {
@@ -52,4 +61,3 @@ export function useArticles() {
 
   return { articles: state.list, popular, add, remove, getById }
 }
-
